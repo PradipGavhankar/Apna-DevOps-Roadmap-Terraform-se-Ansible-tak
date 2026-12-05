@@ -1,0 +1,4 @@
+# Copy this file to terraform.tfvars and replace every example value.
+project_id           = "YOUR_PROJECT_ID"
+certificate_domains  = ["app.example.com"]
+artifact_bucket_name = "YOUR_GLOBALLY_UNIQUE_BUCKET_NAME"

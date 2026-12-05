@@ -154,6 +154,22 @@ Data_Infra_Landing_Zone,Data RG + Storage + SQL/Synapse networking + Private End
 ML_Infra_Landing_Zone,ML RG + Compute + Storage + Key Vault + Networking,High
 Agentic_AI_Landing_Zone,AI RG + OpenAI / AI Services ready + Networking + Security,High
 
+## Multi-Cloud Landing Zone Projects
+
+Har architecture ke folder mein AWS, AzureRM aur Google Cloud ke Terraform examples,
+environment roots (`dev`, `qa`, `prod`), resource-wise child modules aur setup
+instructions rakhe jaate hain. Kisi bhi environment par `apply` karne se pehle
+README padhein, `plan` ko review karein, aur cost, access aur security settings
+verify karein.
+
+| Landing zone | README | Architecture diagram |
+|---|---|---|
+| Agentic AI | [Hindi guide](./Agentic_AI_Landing_Zone/README.md) | ![Agentic AI architecture](./Agentic_AI_Landing_Zone/Agentic_AI_Architecture.png) |
+| Data Infra | [Hindi guide](./Data_Infra_Landing_Zone/README.md) | ![Data infrastructure architecture](./Data_Infra_Landing_Zone/Data_Infra_Architecture.png) |
+| Microservices | [Hindi guide](./Microservices_Landing_Zone/README.md) | ![Microservices architecture](./Microservices_Landing_Zone/Microservices%20Architecture.png) |
+| ML Infra | [Hindi guide](./ML_Infra_Landing_Zone/README.md) | ![ML infrastructure architecture](./ML_Infra_Landing_Zone/ML_Infra_Architecture.png) |
+| Monolithic Infra | [Hindi guide](./Monolythic_Infra_Landing_Zone/README.md) | ![Monolithic architecture](./Monolythic_Infra_Landing_Zone/azurerm/Monolythic%20Architectrure.png) |
+
 ## 📌 Author
 
 **Pradip Gavhankar**  

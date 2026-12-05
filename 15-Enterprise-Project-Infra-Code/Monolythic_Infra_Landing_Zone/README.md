@@ -2,8 +2,26 @@
 
 **Purpose:** production-minded infrastructure foundation for a centralized
 monolithic application, implemented with Terraform for three cloud providers.
-The resource comparison lives in
-[Complete Resource List (Jo Terraform banayega).csv](./Complete%20Resource%20List%20(Jo%20Terraform%20banayega).csv).
+
+## Enterprise parent-child folder design
+
+- Every provider uses `env_parent/<environment>/` for environment entry points.
+- Every provider uses `modules_child/<numbered-module>/` for reusable modules.
+- AWS uses a reusable numbered landing-zone child with responsibility files.
+- Google Cloud uses numbered children 05–15 from VPC through logging.
+- Azure reserves `modules_child/` for numbered Azure child modules while its
+  existing shared root is preserved during migration.
+
+## Quick start for beginners
+
+Choose one cloud, open its provider README, and work in `dev` first:
+
+- [AWS setup](./AWS/README.md)
+- [Azure setup](./azurerm/README.md)
+- [Google Cloud setup](./google/README.md)
+
+Copy the provider's `terraform.tfvars.example` before planning, replace every
+example value with a real approved value, and never commit `terraform.tfvars`.
 
 > **Production-readiness statement:** This repository is a strong starting
 > foundation, not a claim that a workload is approved or ready for production.
@@ -48,9 +66,8 @@ reviewed application image and a controlled release/rollback pipeline.
 | Path | Role |
 | --- | --- |
 | `AWS/` | Shared landing-zone module plus independent `dev`, `qa`, and `prod` roots. See [AWS README](./AWS/README.md). |
-| `azurerm_dev_prod/` | Shared Azure root module plus independent `dev`, `qa`, and `prod` roots. See [Azure README](./azurerm_dev_prod/README.md). |
+| `azurerm/` | Shared Azure root module plus independent `dev`, `qa`, and `prod` roots. See [Azure README](./azurerm/README.md). |
 | `google/` | Shared network, application, edge, and foundation modules plus independent `dev`, `qa`, and `prod` roots. See [Google Cloud README](./google/README.md). |
-| `Complete Resource List (Jo Terraform banayega).csv` | Provider-by-provider resource comparison, Hinglish purpose, current implementation status, and production gaps. |
 
 Each environment directory is a separate Terraform root. Initialize and plan
 from that environment root, not from the shared parent directory. Each root
@@ -58,8 +75,8 @@ normally manages a separate state.
 
 ## 3. What is actually implemented
 
-The exact, row-by-row provider comparison is in the CSV. These are the main
-capabilities and important differences:
+नीचे दिए गए मुख्य resources और तीनों cloud की तुलना इस directory में उपलब्ध
+implementation को स्पष्ट रूप से दिखाती है:
 
 | Capability | AWS | Microsoft Azure | Google Cloud |
 | --- | --- | --- | --- |
@@ -71,9 +88,94 @@ capabilities and important differences:
 | Logs and storage | Encrypted CloudWatch log groups and VPC Flow Logs; private, versioned, KMS-encrypted S3 bucket. The S3 bucket is not connected as the ALB access-log destination. | Log Analytics Workspace, VM boot diagnostics, and a Storage Account. Resource diagnostic routing is not configured. | Project log sink and regional Logging bucket, VM Cloud Ops agent, and private CMEK-encrypted artifact bucket with retention. |
 | Data services | No database or cache; data subnets only. | No database or cache; data subnet only. | No database or cache; data subnet only. |
 
-**Important:** “subnet created” or “secret container created” does not mean a
-database, application secret value, or management service has been deployed.
-Check the CSV status column before treating any component as available.
+**महत्वपूर्ण:** सबनेट या खाली secret resource बनने का अर्थ database, secret value,
+cache या management application बनने से नहीं है। नीचे दी गई स्थिति और उत्पादन
+गैप को ध्यान से पढ़ें।
+
+## 3.1 AWS में बनाए गए resources
+
+| Resource | बनाया गया काम | सुरक्षा या संचालन |
+| --- | --- | --- |
+| `aws_vpc` | Environment का अलग निजी network | DNS support और hostnames सक्रिय हैं |
+| `aws_internet_gateway` | Ingress subnet को internet देता है | निजी application को सीधा public IP नहीं मिलता |
+| `aws_subnet` | Ingress, application, database और management subnet बनाता है | प्रत्येक tier दो AZ में रखा गया है |
+| Route table और route | Public traffic तथा NAT internet route नियंत्रित करते हैं | Database और management केवल VPC-local मार्ग रखते हैं |
+| `aws_eip` और `aws_nat_gateway` | Private application की सुरक्षित बाहरी connectivity | Dev/QA में shared NAT, Prod में प्रति AZ NAT |
+| Security groups | ALB और EC2 के बीच traffic सीमित करते हैं | केवल ALB का application HTTP traffic स्वीकार है |
+| `aws_lb` और target/listeners | Public Application Load Balancer देता है | HTTP को HTTPS पर redirect करता है |
+| `aws_wafv2_web_acl` | Managed common web rules लागू करता है | WAF logs और metrics CloudWatch में जाते हैं |
+| ACM certificate | बाहरी उपयोग से पहले जारी certificate लेना जरूरी है | Certificate ARN source code में नहीं रखा जाता |
+| Launch template और ASG | Private EC2 को scalable रखता है | कोई public IP नहीं, IMDSv2 अनिवार्य |
+| EC2 IAM role/profile | SSM और CloudWatch logs की सीमित अनुमति | Long-lived access key नहीं बनाया जाता |
+| KMS और alias | Logs, S3 और Secrets Manager encryption | Key rotation सक्रिय |
+| Secrets Manager secret | खाली application secret container | Secret value अलग approved workflow से देना है |
+| Private S3 bucket | Versioned diagnostic storage | Public access ब्लॉक, ownership और encryption सक्रिय |
+| CloudWatch groups | WAF, nginx और VPC flow logs रखते हैं | Retention और KMS encryption लागू |
+| VPC Flow Logs | VPC traffic auditing करता है | Flow-log IAM role अलग उपयोग होता है |
+
+## 3.2 AzureRM में बनाए गए resources
+
+| Child module | Resource | बनाया गया काम |
+| --- | --- | --- |
+| `01_azurerm_resource_group` | Resource Group | सभी environment resources का container |
+| `02_azurerm_virtual_network` | Virtual Network | निजी network boundary |
+| `03_azurerm_subnet` | Frontend, application, data, management और gateway subnet | Network tiers अलग करता है |
+| `04_azurerm_public_ip` | NAT और Application Gateway public IP | Static Standard public IP |
+| `05_azurerm_network_interface_card` | Linux VM network interface | Private application IP |
+| `06_azurerm_virtual_machine` | Linux virtual machine | Private Nginx demo backend |
+| `07_azurerm_network_security_groups` | App Gateway और application NSG | Inbound traffic सीमित करता है |
+| `08_azurerm_nat_gateway` | Application subnet egress | VM को public IP के बिना outbound access |
+| `09_azurerm_managed_identity` | Application Gateway managed identity | Certificate Vault access के लिए |
+| `10_azurerm_key_vault` | Certificate और secret vault | Purge protection तथा access policy |
+| `11_azurerm_log_analytics` | Central log workspace | 30 दिन retention |
+| `12_azurerm_storage_account` | Encrypted storage foundation | Dev/QA में LRS, Prod में GRS |
+| `13_azurerm_application_gateway` | WAF_v2 application gateway | HTTPS listener और HTTP redirect |
+
+## 3.3 Google Cloud में बनाए गए resources
+
+| Child module | Resource | बनाया गया काम |
+| --- | --- | --- |
+| `05_vpc_subnets` | Custom VPC और तीन regional subnet | Application, data और management separation |
+| `06_router_nat` | Cloud Router और Cloud NAT | Private VM की सुरक्षित outbound connectivity |
+| `07_firewall` | VPC firewall rules | LB/IAP इनबाउंड और DNS/HTTP/HTTPS outbound |
+| `08_runtime_identity` | Runtime service account | Cloud Logging और Monitoring permissions |
+| `09_compute` | Shielded instance template, health check, MIG और autoscaler | Regional private application compute |
+| `10_waf` | Cloud Armor security policy | SQLi, XSS और LFI protection |
+| `11_load_balancer` | Global HTTPS LB, certificate, URL maps और proxies | Public HTTPS तथा HTTP redirect |
+| `12_kms` | KMS ring और crypto key | 90 दिन key rotation |
+| `13_artifact_storage` | Private uniform-access GCS bucket | Versioning, retention और CMEK encryption |
+| `14_secret_manager` | Application secret container | कोई secret value स्वचालित नहीं बनाया गया |
+| `15_logging` | Regional Logging bucket और project sink | GCE तथा subnet logs का central collection |
+
+## 3.4 तीनों clouds का सरल comparison
+
+| क्षमता | AWS | AzureRM | Google Cloud |
+| --- | --- | --- | --- |
+| Private network | VPC, चार tier, दो AZ | VNet, पांच subnet | Custom VPC, तीन regional subnet |
+| Public entry | Application Load Balancer | Application Gateway WAF_v2 | Global external HTTPS Load Balancer |
+| Web security | AWS Managed WAF | OWASP 3.2 WAF policy | Cloud Armor SQLi/XSS/LFI |
+| TLS | Existing ACM certificate | Existing Key Vault PFX secret | Google-managed certificate और public DNS |
+| Application compute | EC2 ASG across two AZ | एक Linux VM, कोई VMSS नहीं | Regional MIG across zones |
+| Scaling | ASG capacity, scaling policy production gap | Gateway scale, VM नहीं scale होता | CPU autoscaler और autoheal |
+| Secret identity | Secrets Manager plus EC2 IAM role | Key Vault और user-assigned identity | Secret Manager और runtime service account |
+| Encryption | KMS for logs/S3/secrets | Azure encryption और Key Vault/Purge protection | CMEK and 90-day key rotation |
+| Central logs | CloudWatch and VPC Flow Logs | Log Analytics workspace | Cloud Logging bucket and sink |
+| Database/cache | नहीं बनाया गया | नहीं बनाया गया | नहीं बनाया गया |
+| DNS/DR/alerts | नहीं बनाया गया | नहीं बनाया गया | नहीं बनाया गया |
+
+## 3.5 क्या production-ready नहीं है
+
+यह repository production-oriented है, पूरी production application नहीं।
+Deploy करने से पहले कम से कम ये कार्य पूरे करें:
+
+- Remote state, state locking, encryption और recovery configure करें।
+- Real database, cache, private DNS, backup और cross-region DR जोड़ें।
+- Azure VMSS या comparable HA compute दें।
+- AWS ASG CPU/target scaling policy और production observability alert दें।
+- Alert channels, dashboards, audit-log routing और incident response जोड़ें।
+- Certificate/secret renewal, DNS ownership और WAF false-positive tuning करें।
+- Organization policies, Defender/GuardDuty/SCC controls और compliance evidence जोड़ें।
+- Budget, quota, cost alerts, disaster recovery test और cleanup process लागू करें।
 
 ## 4. Environment defaults
 
@@ -137,13 +239,13 @@ in this README or a committed tfvars file.
 ```powershell
 Set-Location .\AWS
 terraform fmt -recursive
-terraform -chdir=environments\dev init
-terraform -chdir=environments\dev validate
-terraform -chdir=environments\dev plan
+terraform -chdir=env_parent\dev init
+terraform -chdir=env_parent\dev validate
+terraform -chdir=env_parent\dev plan
 ```
 
-Repeat `init`, `validate`, and `plan` from `environments\qa` and
-`environments\prod` using the corresponding `-chdir` path. Provide a real,
+Repeat `init`, `validate`, and `plan` from `env_parent\qa` and
+`env_parent\prod` using the corresponding `-chdir` path. Provide a real,
 issued ACM certificate ARN in the same region as the ALB; the required
 `acm_certificate_arn` input has no deployable placeholder. Review the plan for
 NAT cost, AZs, instance capacity, CIDRs, and certificate before approval.
@@ -151,18 +253,18 @@ NAT cost, AZs, instance capacity, CIDRs, and certificate before approval.
 ### Microsoft Azure
 
 ```powershell
-Set-Location .\azurerm_dev_prod
+Set-Location .\azurerm
 terraform fmt -recursive
-terraform -chdir=environments\dev init
-terraform -chdir=environments\dev validate
-terraform -chdir=environments\dev plan
+terraform -chdir=env_parent\dev init
+terraform -chdir=env_parent\dev validate
+terraform -chdir=env_parent\dev plan
 ```
 
 Repeat for `qa` and `prod`. Each environment root requires an OpenSSH public key
 and a versionless Key Vault secret URI for an already imported PFX certificate.
 Supply these through that environment's untracked tfvars or an approved
 environment-variable/secret mechanism. The `terraform.tfvars` at
-`azurerm_dev_prod\` is not automatically loaded when Terraform runs from a
+`azurerm\` is not automatically loaded when Terraform runs from a
 nested environment root. Confirm that the selected Azure region supports the
 requested VM and Application Gateway SKUs.
 
@@ -171,9 +273,9 @@ requested VM and Application Gateway SKUs.
 ```powershell
 Set-Location .\google
 terraform fmt -recursive
-terraform -chdir=environments\dev init
-terraform -chdir=environments\dev validate
-terraform -chdir=environments\dev plan `
+terraform -chdir=env_parent\dev init
+terraform -chdir=env_parent\dev validate
+terraform -chdir=env_parent\dev plan `
   -var="project_id=YOUR_EXISTING_BILLING_ENABLED_PROJECT" `
   -var='certificate_domains=["app.your-real-domain.example"]' `
   -var="artifact_bucket_name=YOUR_GLOBALLY_UNIQUE_BUCKET_NAME"

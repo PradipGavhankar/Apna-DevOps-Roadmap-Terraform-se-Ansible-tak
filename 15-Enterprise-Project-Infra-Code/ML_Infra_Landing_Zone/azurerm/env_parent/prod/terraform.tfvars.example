@@ -1,0 +1,7 @@
+location = "eastus"
+tenant_id = "00000000-0000-0000-0000-000000000000"
+subscription_id = "00000000-0000-0000-0000-000000000000"
+vnet_cidr = "10.73.0.0/16"
+private_subnet_cidr = "10.73.1.0/24"
+retention_days = 365
+replication_type = "GRS"

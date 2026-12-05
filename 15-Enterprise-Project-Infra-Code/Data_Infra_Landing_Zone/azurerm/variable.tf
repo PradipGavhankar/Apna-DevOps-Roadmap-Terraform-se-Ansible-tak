@@ -1,0 +1,11 @@
+variable "project_name" { type = string }
+variable "environment" { type = string }
+variable "location" { type = string }
+variable "subscription_id" { type = string }
+variable "storage_account_name" { type = string }
+variable "key_vault_name" { type = string }
+variable "purview_name" { type = string }
+variable "managed_resource_group_name" { type = string }
+variable "replication_type" { type = string }
+variable "vnet_cidr" { type = string }
+variable "subnet_cidr" { type = string }

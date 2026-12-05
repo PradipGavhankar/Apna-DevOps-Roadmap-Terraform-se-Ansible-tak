@@ -1,1 +1,0 @@
-enable_public_ip = true

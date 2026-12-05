@@ -1,0 +1,6 @@
+name = "agentic-ai-prod"
+project_id = "replace-with-google-project-id"
+region = "us-central1"
+subnet_cidr = "10.52.0.0/20"
+log_retention_days = 90
+owner = "platform-team"

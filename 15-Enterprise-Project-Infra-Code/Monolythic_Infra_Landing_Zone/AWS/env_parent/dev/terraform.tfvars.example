@@ -1,0 +1,2 @@
+# Copy this file to terraform.tfvars and replace the example value.
+acm_certificate_arn = "REPLACE_WITH_REAL_ACM_CERTIFICATE_ARN"

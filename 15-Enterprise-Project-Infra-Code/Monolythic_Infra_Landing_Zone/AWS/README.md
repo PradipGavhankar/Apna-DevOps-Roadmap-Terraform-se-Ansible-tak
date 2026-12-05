@@ -1,55 +1,174 @@
-# AWS landing zone
+# AWS Landing Zone: Step-by-Step Guide
 
-Reusable Terraform configuration with three independent environment roots and a shared child module:
+This folder creates a simple AWS network and private application platform with
+Terraform. It uses the same reusable module for `dev`, `qa`, and `prod`.
+
+## 1. What is created
 
 ```text
-modules/landing-zone/     Shared VPC, ALB/WAF, private ASG, IAM, KMS and logging resources
-environments/dev/         Lower-cost development defaults
-environments/qa/          QA defaults
-environments/prod/        Production-oriented multi-AZ defaults
+User
+  |
+  v
+Application Load Balancer + AWS WAF
+  |
+  v
+Private EC2 servers (no public IP)
+  |
+  v
+Data and management subnets (network boundaries only)
 ```
 
-Each environment is a separate Terraform root and therefore has its own state. State is local by default; no remote backend is configured. Configure an encrypted, access-controlled remote backend and locking for team or production use before initializing shared infrastructure.
+The code also creates a VPC, two Availability Zones, NAT gateways, security
+groups, KMS encryption, CloudWatch logs, VPC Flow Logs, S3 storage, an IAM
+role, and an Auto Scaling Group.
 
-## What it provisions
+> The EC2 servers run a sample Nginx page. They do not contain a real
+> production application or a database.
 
-- A VPC split into public ingress, private application, and isolated database/management subnets across two AZs.
-- An internet-facing ALB with HTTP-to-HTTPS redirect, an existing ACM certificate, and a regional WAF using AWS managed common protections.
-- A private EC2 Auto Scaling backend with no SSH/key pair or public IP, SSM access, encrypted gp3 storage, and IMDSv2 required.
-- Security groups restricting public traffic to ALB 80/443 and backend ingress to ALB-originated HTTP; backend egress is HTTPS-only.
-- Single-AZ or per-AZ NAT egress, encrypted/versioned private S3 diagnostic storage, KMS key rotation, encrypted CloudWatch/WAF logs, and VPC Flow Logs.
+## 2. Folder meaning
 
-The database and management subnets are isolated foundations only. The diagnostic S3 bucket is not configured as an ALB access-log destination. The SSM-managed instance installs nginx at boot and forwards nginx logs to CloudWatch; replace this sample workload with your application and review its IAM/network needs.
+| Folder | Why it exists |
+| --- | --- |
+| `modules_child/01_landing_zone` | Shared numbered child module for every environment |
+| `env_parent/dev` | Development environment entry point |
+| `env_parent/qa` | QA environment entry point |
+| `env_parent/prod` | Production-oriented environment entry point |
 
-## Environment defaults
+## Enterprise child structure
 
-| Root | VPC CIDR | Instance type | ASG min/desired/max | NAT |
+AWS uses `modules_child/01_landing_zone` as the reusable parent-owned child
+module. The child module is separated into resource responsibility files:
+
+| File | Responsibility |
+| --- | --- |
+| `network.tf` | VPC, subnets, routing, NAT, and network security groups |
+| `security.tf` | Encryption, secrets, and regional WAF |
+| `edge.tf` | Application Load Balancer and listeners |
+| `compute.tf` | Launch template and Auto Scaling Group |
+| `identity.tf` | IAM roles, instance profile, SSM, and application logs |
+| `storage.tf` | Private versioned KMS-encrypted S3 bucket |
+| `observability.tf` | CloudWatch groups, delivery policy, and VPC Flow Logs |
+| `locals.tf` | Common names and tags |
+| `data.tf` | Account, region, partition, AZ, and AMI lookups |
+
+## Resource folder structure
+
+| Folder/file | Resources it manages |
+| --- | --- |
+| `modules_child/01_landing_zone/network.tf` | VPC, subnets, internet gateway, route tables, routes, Elastic IPs, NAT gateways |
+| `modules_child/01_landing_zone/security.tf` | Load-balancer and application security groups, KMS key, Secrets Manager secret, WAF |
+| `modules_child/01_landing_zone/edge.tf` | Application Load Balancer, target group, and HTTP/HTTPS listeners |
+| `modules_child/01_landing_zone/compute.tf` | EC2 launch template and Auto Scaling Group |
+| `modules_child/01_landing_zone/identity.tf` | EC2 instance role, instance profile, SSM and log permissions |
+| `modules_child/01_landing_zone/storage.tf` | Versioned private S3 diagnostics bucket and S3 security settings |
+| `modules_child/01_landing_zone/observability.tf` | CloudWatch log groups, flow-log role, and VPC Flow Logs |
+| `modules_child/01_landing_zone/locals.tf` | Shared names, tags, AZ selection, and subnet mapping |
+| `modules_child/01_landing_zone/data.tf` | AWS account, region, partition, AZ, and AMI lookups |
+
+Resource meanings for a beginner:
+
+- **VPC**: the private address space for the environment.
+- **Subnet**: a smaller section of the VPC.
+- **NAT Gateway**: lets private servers download updates without public IP addresses.
+- **Security Group**: a firewall for AWS resources.
+- **ALB**: receives web traffic and sends it to healthy servers.
+- **WAF**: filters common dangerous web requests.
+- **EC2**: the virtual server.
+- **Auto Scaling Group**: keeps the requested number of EC2 servers running.
+- **IAM**: controls permissions for AWS resources.
+- **KMS**: creates and protects encryption keys.
+- **S3**: private encrypted object storage.
+- **CloudWatch**: stores logs and metrics.
+
+## 3. Install the tools
+
+Install:
+
+1. [Terraform](https://developer.hashicorp.com/terraform/install) 1.9 or newer.
+2. [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html).
+
+Open PowerShell and check both tools:
+
+```powershell
+terraform version
+aws --version
+```
+
+Sign in to AWS and confirm the account:
+
+```powershell
+aws configure
+aws sts get-caller-identity
+```
+
+## 4. Prepare one required certificate
+
+Before planning, create or import an issued TLS certificate in AWS Certificate
+Manager (ACM) for the same AWS region. Record its ARN, for example:
+
+```text
+arn:aws:acm:us-east-1:123456789012:certificate/example-certificate-id
+```
+
+Do not use a placeholder ARN.
+
+## 5. Choose an environment
+
+| Environment | Instance | ASG size | NAT | VPC |
 | --- | --- | --- | --- | --- |
-| `dev` | `10.20.0.0/16` | `t3.micro` | `1/1/2` | One shared gateway |
-| `qa` | `10.30.0.0/16` | `t3.small` | `2/2/3` | One shared gateway |
-| `prod` | `10.40.0.0/16` | `t3.medium` | `2/2/6` | One per AZ |
+| dev | `t3.micro` | 1 to 2 | One shared NAT | `10.20.0.0/16` |
+| qa | `t3.small` | 2 to 3 | One shared NAT | `10.30.0.0/16` |
+| prod | `t3.medium` | 2 to 6 | One NAT per AZ | `10.40.0.0/16` |
 
-All roots span two AZs. The lower-cost shared-NAT option introduces a zonal egress dependency; the dev ASG can run one node, so it does not guarantee simultaneous backend capacity in both AZs. The production ALB has deletion protection enabled. NAT, ALB, WAF, EC2, CloudWatch, KMS, S3, data transfer, and public IPv4 have ongoing charges; estimate current regional prices before deployment.
+The following example uses `dev`. Repeat the commands with `qa` or `prod`
+only after reviewing the environment values.
 
-## Prerequisites and certificate safety
+## 6. Create a local variable file
 
-- Terraform 1.9 or later and AWS provider 5.x or 6.x.
-- AWS credentials with permissions for the resources in the module.
-- An **existing, issued ACM certificate in the selected AWS region**, valid for the hostname clients will use. The certificate ARN is required; there is deliberately no default, fake account ID, or deployable placeholder certificate. Planning without it fails validation. Terraform does not create the certificate or DNS record.
+Copy the example:
 
-Set `acm_certificate_arn` in an untracked `terraform.tfvars` file inside the environment root, using the real certificate ARN from your account. Do not commit account-specific values or credentials. Alternatively, set `TF_VAR_acm_certificate_arn` in your shell. Make sure the certificate is in the same region as the ALB and covers the intended hostname.
+```powershell
+cd 15-Enterprise-Project-Infra-Code\Monolythic_Infra_Landing_Zone\AWS
+Copy-Item env_parent\dev\terraform.tfvars.example env_parent\dev\terraform.tfvars
+```
 
-## Format, initialize, validate, plan
+Open `env_parent/dev/terraform.tfvars` and replace
+`REPLACE_WITH_REAL_ACM_CERTIFICATE_ARN` with the ARN you prepared.
 
-Run from the `AWS` directory:
+Never commit this file or AWS credentials.
+
+## 7. Run Terraform safely
 
 ```powershell
 terraform fmt -recursive
+
 terraform -chdir=environments/dev init
 terraform -chdir=environments/dev validate
 terraform -chdir=environments/dev plan
 ```
 
-Repeat `init`, `validate`, and `plan` with `qa` or `prod` as appropriate. Each root initializes and stores state independently. Review the plan, CIDRs, AZs, certificate, capacity, and NAT choice carefully. This configuration has not been applied.
+The `plan` command only previews changes. Read the complete plan. Stop if
+you see unexpected replacements or deletions. Deployment is intentionally
+not documented as an automatic next step.
 
-To configure a remote backend, add the backend stanza to the selected environment root and follow Terraform's state migration workflow. Do not share local state files or commit plans, state, or tfvars files.
+## 8. Important understanding
+
+- State is stored locally by default. Do not share or commit it.
+- Production teams must configure an encrypted S3 remote backend with
+  DynamoDB locking or an approved equivalent.
+- NAT, EC2, ALB, WAF, CloudWatch, S3, KMS, and public IPv4 resources can cost
+  money.
+- The database subnets do not contain a database.
+- The S3 bucket does not automatically receive Application Load Balancer logs.
+- ALB DNS and certificate DNS must be connected in Route 53 or another DNS
+  provider by the deployment owner.
+
+## 9. Common errors
+
+| Error | Solution |
+| --- | --- |
+| `No valid credential sources found` | Run `aws configure` or configure an approved AWS role |
+| Invalid ACM ARN | Use a real ARN from ACM in the same region as the ALB |
+| Terraform state permission denied | Check AWS credentials and folder permissions |
+| Unexpected resource replacement | Stop and ask the infrastructure owner to review the plan |
+| Plan is not complete | Confirm required variables and AWS service availability |

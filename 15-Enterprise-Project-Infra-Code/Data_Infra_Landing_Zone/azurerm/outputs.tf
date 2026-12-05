@@ -1,0 +1,9 @@
+output "resource_group_name" { value = module.resource_group.name }
+output "vnet_id" { value = module.network.vnet_id }
+output "storage_account_name" { value = module.data_lake.storage_account_name }
+output "raw_container_name" { value = module.data_lake.raw_container_name }
+output "key_vault_id" { value = module.key_vault.key_vault_id }
+output "data_key_id" { value = module.key_vault.key_id }
+output "managed_identity_id" { value = module.identity.identity_id }
+output "purview_account_name" { value = module.governance.account_name }
+output "log_analytics_workspace_id" { value = module.monitoring.workspace_id }

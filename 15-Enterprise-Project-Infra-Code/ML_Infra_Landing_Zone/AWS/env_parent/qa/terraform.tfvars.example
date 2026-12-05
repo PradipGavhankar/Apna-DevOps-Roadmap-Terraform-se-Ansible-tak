@@ -1,0 +1,5 @@
+region = "us-east-1"
+vpc_cidr = "10.62.0.0/16"
+subnet_cidrs = ["10.62.1.0/24", "10.62.2.0/24"]
+availability_zones = ["us-east-1a", "us-east-1b"]
+log_retention_days = 90

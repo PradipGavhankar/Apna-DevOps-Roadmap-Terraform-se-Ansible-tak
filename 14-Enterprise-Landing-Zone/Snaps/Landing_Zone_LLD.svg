@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-labelledby="title desc">
+  <title id="title">Landing Zone Infrastructure as Code LLD</title>
+  <desc id="desc">A reviewed source change passes CI policy and tests, generates a protected Terraform plan, requires approval, applies through a short-lived identity, and updates isolated remote state and cloud resources with audit and monitoring.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7f9ff"/><stop offset="1" stop-color="#edf4f6"/></linearGradient>
+    <linearGradient id="head" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#172b4d"/><stop offset="1" stop-color="#265d78"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#17324d" flood-opacity=".12"/></filter>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#387a9b"/></marker>
+    <marker id="green" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#18856d"/></marker>
+    <style>
+      text{font-family:Inter,"Segoe UI",Arial,sans-serif;fill:#17324d}
+      .title{font-size:44px;font-weight:750;fill:#fff}
+      .sub{font-size:20px;fill:#d9e8f2}
+      .h{font-size:22px;font-weight:700}
+      .b{font-size:17px}
+      .s{font-size:14px}
+      .box{fill:#fff;stroke:#c6d6e2;stroke-width:2;rx:17;filter:url(#shadow)}
+      .blue{fill:#eef6ff;stroke:#91b5d1;stroke-width:2;rx:17}
+      .greenbox{fill:#effaf5;stroke:#91c9b0;stroke-width:2;rx:17}
+      .amber{fill:#fff8e9;stroke:#e1c279;stroke-width:2;rx:17}
+    </style>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#bg)"/>
+  <rect width="1920" height="140" fill="url(#head)"/>
+  <text x="82" y="70" class="title">Landing Zone — Infrastructure as Code LLD</text>
+  <text x="84" y="112" class="sub">Versioned modules • isolated state • protected identity • explicit plan approval • auditable operations</text>
+
+  <rect x="65" y="185" width="1790" height="510" rx="26" fill="#fff" fill-opacity=".66" stroke="#c3d2de" stroke-width="2" stroke-dasharray="13 10"/>
+  <text x="100" y="225" class="h">Protected delivery pipeline</text>
+  <rect x="100" y="275" width="245" height="150" class="box"/>
+  <text x="130" y="318" class="h">Git repository</text>
+  <text x="130" y="355" class="b">Modules • environment roots</text>
+  <text x="130" y="390" class="s">PR • owner • versioned policies</text>
+
+  <rect x="405" y="275" width="280" height="150" class="blue"/>
+  <text x="435" y="318" class="h">CI quality gates</text>
+  <text x="435" y="355" class="b">fmt • validate • unit tests</text>
+  <text x="435" y="390" class="s">policy • secrets • IaC scans</text>
+
+  <rect x="745" y="275" width="270" height="150" class="blue"/>
+  <text x="775" y="318" class="h">Terraform plan</text>
+  <text x="775" y="355" class="b">target env • pinned provider</text>
+  <text x="775" y="390" class="s">protected, short-lived artifact</text>
+
+  <rect x="1075" y="275" width="260" height="150" class="amber"/>
+  <text x="1105" y="318" class="h">Human approval</text>
+  <text x="1105" y="355" class="b">plan diff • cost • risk</text>
+  <text x="1105" y="390" class="s">prod owner + change record</text>
+
+  <rect x="1395" y="275" width="390" height="150" class="greenbox"/>
+  <text x="1425" y="318" class="h">Apply identity</text>
+  <text x="1425" y="355" class="b">OIDC / workload federation</text>
+  <text x="1425" y="390" class="s">environment-scoped least privilege</text>
+
+  <path d="M345 350 H395 M685 350 H735 M1015 350 H1065 M1335 350 H1385" stroke="#387a9b" stroke-width="4" fill="none" marker-end="url(#arrow)"/>
+
+  <rect x="145" y="500" width="390" height="135" class="greenbox"/>
+  <text x="180" y="543" class="h">Remote state per boundary</text>
+  <text x="180" y="580" class="b">Encryption • lock • versioning</text>
+  <text x="180" y="612" class="s">Restricted read; state may contain secrets</text>
+
+  <rect x="765" y="500" width="420" height="135" class="box"/>
+  <text x="800" y="543" class="h">Cloud landing zone</text>
+  <text x="800" y="580" class="b">Org • identity • network • guardrails</text>
+  <text x="800" y="612" class="s">AWS account / Azure subscription / GCP project</text>
+
+  <rect x="1390" y="500" width="390" height="135" class="greenbox"/>
+  <text x="1425" y="543" class="h">Audit &amp; operations</text>
+  <text x="1425" y="580" class="b">Cloud audit • drift • health • cost</text>
+  <text x="1425" y="612" class="s">Alert owner • runbook • evidence retention</text>
+
+  <path d="M1585 425 C1585 470 1570 480 1570 490" stroke="#18856d" stroke-width="4" fill="none" marker-end="url(#green)"/>
+  <path d="M1395 390 C1310 455 1185 480 1120 510" stroke="#18856d" stroke-width="4" fill="none" marker-end="url(#green)"/>
+  <path d="M535 565 H755" stroke="#387a9b" stroke-width="4" fill="none" marker-end="url(#arrow)"/>
+  <path d="M1185 565 H1380" stroke="#387a9b" stroke-width="4" fill="none" marker-end="url(#arrow)"/>
+  <text x="590" y="550" class="s">state lock/read/write</text>
+  <text x="1210" y="550" class="s">events + telemetry</text>
+
+  <text x="75" y="755" class="h">Environment promotion — same reviewed module interface, separate trust and state boundaries</text>
+  <rect x="85" y="800" width="480" height="135" class="box"/>
+  <text x="120" y="845" class="h">Development</text>
+  <text x="120" y="882" class="b">Fast feedback • test data • small quotas</text>
+  <text x="120" y="913" class="s">Dedicated identity and remote state</text>
+  <rect x="720" y="800" width="480" height="135" class="box"/>
+  <text x="755" y="845" class="h">QA / Staging</text>
+  <text x="755" y="882" class="b">Integration • policy • restore tests</text>
+  <text x="755" y="913" class="s">Separate identity, state and data boundary</text>
+  <rect x="1355" y="800" width="480" height="135" class="amber"/>
+  <text x="1390" y="845" class="h">Production</text>
+  <text x="1390" y="882" class="b">Approved change • canary • rollback plan</text>
+  <text x="1390" y="913" class="s">Protected credentials, state and audit</text>
+
+  <path d="M565 865 H705 M1200 865 H1340" stroke="#387a9b" stroke-width="4" fill="none" marker-end="url(#arrow)"/>
+  <rect x="65" y="980" width="1790" height="60" rx="15" fill="#17324d"/>
+  <text x="95" y="1018" font-size="17" fill="#e5eff5">Never auto-apply to production; never commit state, plans, credentials, private keys or plaintext tfvars. Verify backend locking behavior for the selected Terraform/provider version.</text>
+</svg>

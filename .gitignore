@@ -1,5 +1,6 @@
 # Terraform
 prompt.md
+!15-Enterprise-Project-Infra-Code/prompt.md
 **/.terraform/**
 *.tfstate
 *.tfstate.*

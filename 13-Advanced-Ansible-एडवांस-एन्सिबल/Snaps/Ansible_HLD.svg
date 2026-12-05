@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-labelledby="title desc">
+  <title id="title">Enterprise Ansible HLD</title>
+  <desc id="desc">Source control and approvals feed a secured Ansible control and execution plane which connects to managed Linux and Windows nodes, while secrets and audit logs are handled by separate services.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f6f9ff"/>
+      <stop offset="1" stop-color="#eaf3f7"/>
+    </linearGradient>
+    <linearGradient id="navy" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#132b4f"/>
+      <stop offset="1" stop-color="#1b4770"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#17324d" flood-opacity=".12"/>
+    </filter>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M1 1 L11 6 L1 11 Z" fill="#2878a8"/>
+    </marker>
+    <marker id="greenArrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M1 1 L11 6 L1 11 Z" fill="#14866d"/>
+    </marker>
+    <style>
+      text { font-family: Inter, "Segoe UI", Arial, sans-serif; fill: #17324d; }
+      .title { font-size: 46px; font-weight: 750; fill: #fff; }
+      .subtitle { font-size: 21px; fill: #d7e7f3; }
+      .h { font-size: 25px; font-weight: 700; }
+      .body { font-size: 19px; }
+      .small { font-size: 16px; }
+      .node { fill: #fff; stroke: #c8d8e6; stroke-width: 2; rx: 20; filter: url(#shadow); }
+      .security { fill: #f0fbf7; stroke: #8bcdb7; stroke-width: 2; rx: 18; }
+      .dashed { stroke-dasharray: 10 9; }
+    </style>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#bg)"/>
+  <rect x="0" y="0" width="1920" height="160" fill="url(#navy)"/>
+  <text x="90" y="78" class="title">Enterprise Ansible — High-Level Design</text>
+  <text x="92" y="120" class="subtitle">Approved code → isolated execution → authenticated configuration → observable, repeatable changes</text>
+
+  <rect x="70" y="205" width="1780" height="650" rx="28" fill="#ffffff" fill-opacity=".72" stroke="#b8cad9" stroke-width="2" stroke-dasharray="14 12"/>
+  <text x="105" y="250" class="h">Controlled automation boundary</text>
+  <text x="105" y="280" class="small">Only approved identities, inventories, credentials and reviewed automation enter this boundary.</text>
+
+  <rect x="105" y="350" width="270" height="190" class="node"/>
+  <text x="140" y="395" class="h">Source control</text>
+  <text x="140" y="435" class="body">Playbooks • Roles</text>
+  <text x="140" y="470" class="body">Inventory • Tests</text>
+  <text x="140" y="510" class="small">Pull request + review</text>
+
+  <rect x="450" y="350" width="300" height="190" class="node"/>
+  <text x="485" y="395" class="h">CI / Job controller</text>
+  <text x="485" y="435" class="body">AAP / AWX / CI runner</text>
+  <text x="485" y="470" class="body">RBAC • approval • audit</text>
+  <text x="485" y="510" class="small">Policy and change gates</text>
+
+  <rect x="825" y="325" width="335" height="245" class="node"/>
+  <text x="860" y="372" class="h">Execution environment</text>
+  <text x="860" y="414" class="body">Pinned Ansible Core</text>
+  <text x="860" y="449" class="body">Approved collections</text>
+  <text x="860" y="484" class="body">Ephemeral, patched runner</text>
+  <text x="860" y="531" class="small">Inventory selection • limit • checks</text>
+
+  <rect x="1310" y="330" width="230" height="205" class="node"/>
+  <text x="1342" y="375" class="h">Linux estate</text>
+  <text x="1342" y="415" class="body">SSH + host key</text>
+  <text x="1342" y="450" class="body">Python modules</text>
+  <text x="1342" y="495" class="small">VMs • appliances</text>
+
+  <rect x="1575" y="330" width="230" height="205" class="node"/>
+  <text x="1607" y="375" class="h">Windows estate</text>
+  <text x="1607" y="415" class="body">WinRM / HTTPS</text>
+  <text x="1607" y="450" class="body">PowerShell modules</text>
+  <text x="1607" y="495" class="small">Servers • services</text>
+
+  <path d="M375 445 H440" stroke="#2878a8" stroke-width="5" fill="none" marker-end="url(#arrow)"/>
+  <path d="M750 445 H815" stroke="#2878a8" stroke-width="5" fill="none" marker-end="url(#arrow)"/>
+  <path d="M1160 415 H1295" stroke="#14866d" stroke-width="5" fill="none" marker-end="url(#greenArrow)"/>
+  <path d="M1160 470 H1560" stroke="#14866d" stroke-width="5" fill="none" marker-end="url(#greenArrow)"/>
+  <text x="1190" y="390" class="small">SSH</text>
+  <text x="1365" y="455" class="small">WinRM TLS</text>
+
+  <rect x="190" y="625" width="400" height="145" class="security"/>
+  <text x="225" y="670" class="h">Secrets / identity</text>
+  <text x="225" y="710" class="body">Vault • secret manager • short-lived identity</text>
+  <text x="225" y="748" class="small">Never store plaintext credentials in Git</text>
+
+  <rect x="690" y="625" width="440" height="145" class="security"/>
+  <text x="725" y="670" class="h">Inventory / policy</text>
+  <text x="725" y="710" class="body">Dynamic inventory • least privilege • limits</text>
+  <text x="725" y="748" class="small">Separate environments and approvals</text>
+
+  <rect x="1230" y="625" width="500" height="145" class="security"/>
+  <text x="1265" y="670" class="h">Audit / observability</text>
+  <text x="1265" y="710" class="body">Job result • change record • safe logs → SIEM</text>
+  <text x="1265" y="748" class="small">Redact secrets; retain according to policy</text>
+
+  <path d="M590 690 C720 590 820 600 910 570" stroke="#14866d" stroke-width="4" fill="none" marker-end="url(#greenArrow)"/>
+  <path d="M910 570 C965 600 990 610 990 615" stroke="#14866d" stroke-width="3" fill="none" marker-end="url(#greenArrow)"/>
+  <path d="M600 510 C660 590 820 610 900 625" stroke="#607d94" stroke-width="3" fill="none" marker-end="url(#arrow)"/>
+  <path d="M1130 700 C1270 590 1400 590 1460 545" stroke="#607d94" stroke-width="3" fill="none" marker-end="url(#arrow)"/>
+  <path d="M1540 530 C1590 580 1600 595 1600 615" stroke="#607d94" stroke-width="3" fill="none" marker-end="url(#arrow)"/>
+
+  <rect x="70" y="900" width="1780" height="105" rx="18" fill="#17324d"/>
+  <text x="105" y="945" font-size="21" font-weight="700" fill="#fff">Production guardrails</text>
+  <text x="355" y="945" font-size="19" fill="#e0edf5">Idempotent roles</text>
+  <text x="590" y="945" font-size="19" fill="#e0edf5">Canary + rollback</text>
+  <text x="860" y="945" font-size="19" fill="#e0edf5">Pinned dependencies</text>
+  <text x="1150" y="945" font-size="19" fill="#e0edf5">Approval before prod</text>
+  <text x="1455" y="945" font-size="19" fill="#e0edf5">No secrets in logs</text>
+  <text x="105" y="978" font-size="15" fill="#b9cedd">HLD reference diagram — adapt network paths, trust boundaries, platforms and controls to your actual environment.</text>
+</svg>

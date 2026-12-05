@@ -1,0 +1,4 @@
+# क्षेत्र और संसाधनों के नाम भरने से पहले संस्था के मान जाँचें।
+aws_region   = "us-east-1"
+project_name = "data-platform"
+bucket_name  = "replace-with-unique-data-dev-name"

@@ -1,0 +1,6 @@
+# Project ID अपना दें; यहाँ कोई गोपनीय मान नहीं रखा जाता।
+project_id  = "replace-with-project-id"
+project_name = "data-platform"
+region      = "us-central1"
+bucket_name = "replace-with-unique-data-qa-bucket"
+dataset_id  = "data_qa"

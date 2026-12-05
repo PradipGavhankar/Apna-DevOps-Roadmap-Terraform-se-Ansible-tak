@@ -1,0 +1,8 @@
+name = "aai-de-x7q9p"
+location = "eastus2"
+tenant_id = "00000000-0000-0000-0000-000000000000"
+vnet_cidr = "10.40.0.0/16"
+runtime_subnet_cidr = "10.40.1.0/24"
+private_endpoint_subnet_cidr = "10.40.2.0/24"
+log_retention_days = 30
+owner = "platform-team"

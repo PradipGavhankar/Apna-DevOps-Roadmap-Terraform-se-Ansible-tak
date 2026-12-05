@@ -1,0 +1,7 @@
+# Terraform की स्थानीय state और credentials repository से बाहर रखें।
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+terraform.tfvars
+crash.log

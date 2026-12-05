@@ -1,0 +1,4 @@
+# Copy this file to terraform.tfvars and replace both example values.
+admin_ssh_public_key = "ssh-ed25519 REPLACE_WITH_YOUR_PUBLIC_KEY"
+app_gateway_certificate_secret_id =
+  "https://YOUR-VAULT-NAME.vault.azure.net/secrets/YOUR-CERTIFICATE-NAME/"

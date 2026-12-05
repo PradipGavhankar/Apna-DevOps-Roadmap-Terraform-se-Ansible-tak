@@ -1,161 +1,154 @@
-# Reusable Google Cloud landing zone
+# Google Cloud Landing Zone: Step-by-Step Guide
 
-This directory contains shared child modules and three independent Terraform
-roots:
+This folder creates a private Google Compute application platform behind a
+global HTTPS load balancer.
+
+## 1. What is created
 
 ```text
-google/
-├── modules/
-│   ├── application/   # Private regional MIG, health check, runtime identity
-│   ├── edge/          # Global external HTTPS load balancer, managed TLS, WAF
-│   ├── foundation/    # KMS, private artifact bucket, secret, centralized logs
-│   └── network/       # Custom VPC, segmented private subnets, NAT, firewall
-└── environments/
-    ├── dev/
-    ├── qa/
-    └── prod/
+Public DNS name
+      |
+      v
+Global HTTPS Load Balancer + Cloud Armor
+      |
+      v
+Private Managed Instance Group
+      |
+      v
+VPC, subnets, Cloud NAT, logging, KMS, Storage, and Secret Manager
 ```
 
-Each environment is a separate root with its own **local Terraform state** by
-default. Run Terraform from that environment's directory; do not run it from
-this parent directory. No remote backend is configured and no resources are
-applied by this repository. For team or production use, configure a separately
-reviewed encrypted remote backend in each root before its first apply, and
-migrate existing local state rather than starting a second state for deployed
-resources.
+The VMs use a sample Nginx page. Replace the startup image and script with the
+real application before production use.
 
-## Prerequisites
+## 2. Folder meaning
 
-- Terraform `>= 1.9.0`, `gcloud`, and an existing Google Cloud project with
-  billing enabled.
-- Application Default Credentials, e.g. `gcloud auth application-default
-  login`, using a deployer identity permitted to enable listed APIs and create
-  the network, Compute Engine, load-balancing, Cloud Armor, IAM, KMS, Storage,
-  Secret Manager, and Logging resources.
-- A real, publicly controlled fully qualified domain name for every requested
-  certificate name, plus a globally unique bucket name. The project must have
-  quota/capacity for at least two MIG VMs in two zones.
+| Folder | Purpose |
+| --- | --- |
+| `modules_child/01_network` | VPC, subnets, NAT, firewall |
+| `modules_child/02_application` | Private MIG and autoscaler |
+| `modules_child/03_edge` | Load balancer, TLS, Cloud Armor |
+| `modules_child/04_foundation` | Logging, KMS, bucket, secret |
+| `env_parent/dev`, `env_parent/qa`, `env_parent/prod` | Separate environment entry points and states |
 
-Set the required `project_id`, `certificate_domains`, and
-`artifact_bucket_name` values in a local, untracked `terraform.tfvars` for the
-chosen environment or pass them on the command line. No fake project ID or
-placeholder certificate domain is set as a default. The certificate-domain
-variable is required, rejects an empty list, and is validated for DNS-name
-syntax, so an unset value cannot silently plan a dummy certificate.
+## Resource folder structure
 
-## Initialize, format, validate, and plan
+| Folder/file | Resources it manages |
+| --- | --- |
+| `modules_child/05_vpc_subnets` | Custom VPC and private application, data, and management subnets |
+| `modules_child/06_router_nat` | Cloud Router and Cloud NAT |
+| `modules_child/07_firewall` | Load-balancer, IAP, DNS, web, and deny-other firewall rules |
+| `modules_child/08_runtime_identity` | Runtime service account and least-privilege IAM roles |
+| `modules_child/09_compute` | Shielded instance template, regional MIG, health check, and autoscaler |
+| `modules_child/10_waf` | Cloud Armor WAF policy |
+| `modules_child/11_load_balancer` | Managed certificate, HTTPS/HTTP proxies, IP, forwarding rules, and backend service |
+| `modules_child/12_kms` | KMS key ring, crypto key, rotation, and service identities |
+| `modules_child/13_artifact_storage` | Private versioned CMEK artifact bucket |
+| `modules_child/14_secret_manager` | Empty CMEK application secret |
+| `modules_child/15_logging` | Regional operations logging bucket, sink, and writer identity |
 
-PowerShell example for **dev** (repeat from `environments\qa` or
-`environments\prod` to work with those independent states):
+Simple resource meanings:
+
+- **VPC**: the private Google Cloud network.
+- **Subnet**: a smaller network area for application, data, or operations.
+- **Cloud NAT**: gives private VMs controlled internet egress.
+- **Firewall**: permits or blocks network traffic.
+- **MIG**: keeps a group of private virtual machines running.
+- **Health check**: asks whether an instance is ready for traffic.
+- **Autoscaler**: adds or removes instances according to use.
+- **Cloud Armor**: filters dangerous web traffic.
+- **Load balancer**: receives public traffic and chooses a healthy VM.
+- **Managed certificate**: proves HTTPS identity for controlled domain names.
+- **KMS**: protects data with encryption keys.
+- **Cloud Storage**: stores private artifacts.
+- **Secret Manager**: stores application secrets.
+- **Cloud Logging**: collects operational logs.
+
+## 3. Install tools
+
+Install Terraform 1.9 or newer and the Google Cloud CLI.
 
 ```powershell
-Set-Location .\environments\dev
-terraform init
+terraform version
+gcloud --version
+gcloud auth application-default login
+gcloud auth login
+```
+
+Select an existing project that has billing enabled:
+
+```powershell
+gcloud projects list
+gcloud config set project YOUR_PROJECT_ID
+```
+
+Your account needs permission to enable APIs and create Compute, IAM, Logging,
+KMS, Storage, and Secret Manager resources.
+
+## 4. Prepare three values
+
+1. `project_id`: an existing billing-enabled Google Cloud project.
+2. `certificate_domains`: public domain names that you control.
+3. `artifact_bucket_name`: a globally unique bucket name.
+
+Example bucket names must be unique worldwide, for example:
+
+```text
+my-company-monolith-dev-artifacts-2026
+```
+
+## 5. Choose environment settings
+
+| Environment | Region | App subnet | Machine | MIG |
+| --- | --- | --- | --- | --- |
+| dev | `us-central1` | `10.20.0.0/20` | `e2-small` | 2 to 4 |
+| qa | `us-central1` | `10.30.0.0/20` | `e2-medium` | 2 to 6 |
+| prod | `us-central1` | `10.40.0.0/20` | `e2-standard-2` | 3 to 12 |
+
+## 6. Create the local variable file
+
+```powershell
+cd 15-Enterprise-Project-Infra-Code\Monolythic_Infra_Landing_Zone\google
+Copy-Item env_parent\dev\terraform.tfvars.example env_parent\dev\terraform.tfvars
+```
+
+Edit `env_parent/dev/terraform.tfvars` and replace:
+
+- `YOUR_PROJECT_ID`
+- `app.example.com`
+- `YOUR_GLOBALLY_UNIQUE_BUCKET_NAME`
+
+Do not commit this file if it contains organization-specific values.
+
+## 7. Plan dev
+
+```powershell
 terraform fmt -recursive
-terraform validate
-terraform plan `
-  -var="project_id=YOUR_EXISTING_PROJECT_ID" `
-  -var='certificate_domains=["app.your-real-domain.tld"]' `
-  -var="artifact_bucket_name=YOUR_GLOBALLY_UNIQUE_BUCKET_NAME"
+
+terraform -chdir=env_parent/dev init
+terraform -chdir=env_parent/dev validate
+terraform -chdir=env_parent/dev plan
 ```
 
-Replace every uppercase placeholder with values that you control. Supply all
-real domains in the list, e.g.
-`-var='certificate_domains=["app.your-domain.tld","api.your-domain.tld"]'`.
-Do not put production values or secrets in version-controlled tfvars. A
-`terraform.tfvars` file in each environment root is ignored by the global
-`.gitignore` only if your project has configured it; otherwise add it to your
-local excludes before writing credentials or sensitive values.
+Plan creates no resources. It only shows the resources Terraform may create.
+Repeat for `qa` or `prod` after reviewing their variables.
 
-Run formatting from this parent folder across the module and environment
-sources with:
+## 8. After approved deployment
+
+Get the public address:
 
 ```powershell
-terraform fmt -recursive
+terraform -chdir=env_parent/dev output load_balancer_ipv4
 ```
 
-Initialize and validate **each root independently**:
+Create an A record for each certificate domain. The record must point to this
+address. Google Managed TLS can take time to become active after DNS is correct.
 
-```powershell
-foreach ($envName in @("dev", "qa", "prod")) {
-  Push-Location ".\environments\$envName"
-  terraform init
-  terraform validate
-  Pop-Location
-}
-```
+## 9. Important understanding
 
-Review plans for all expected charges and resource replacement before any
-separate `terraform apply`. This README intentionally does not include apply
-instructions.
-
-## Environment defaults
-
-| Root | Region | Private subnet | Machine type | Minimum / maximum instances | Log retention |
-| --- | --- | --- | --- | --- | --- |
-| `dev` | `us-central1` | app `10.20.0.0/20`, data `10.20.16.0/20`, management `10.20.32.0/20` | `e2-small` | 2 / 4 | 30 days |
-| `qa` | `us-central1` | app `10.30.0.0/20`, data `10.30.16.0/20`, management `10.30.32.0/20` | `e2-medium` | 2 / 6 | 30 days |
-| `prod` | `us-central1` | app `10.40.0.0/20`, data `10.40.16.0/20`, management `10.40.32.0/20` | `e2-standard-2` | 3 / 12 | 90 days |
-
-Override defaults through input variables as needed. Keep subnet ranges
-non-overlapping with connected networks and other environments when they share
-a VPC network topology; this configuration creates a separate VPC per root.
-Use a distinct resource prefix and unique bucket for each environment, even
-when roots target the same Google Cloud project.
-
-## DNS and certificate readiness
-
-After a separately reviewed deployment, get the public address using
-`terraform output load_balancer_ipv4` from the selected environment root. Add
-an A record for **each** name in `certificate_domains` pointing at this IPv4
-address. Remove conflicting A/AAAA records or intermediary proxies that
-prevent Google's certificate validation. Google-managed certificate
-provisioning remains pending until public DNS resolves correctly and issuance
-completes; HTTPS is not ready until the certificate is active. The HTTP
-frontend redirects to HTTPS; it does not expose the application over cleartext.
-
-## Architecture and security
-
-- A custom-mode VPC has separate regional application, data, and management
-  subnets with Private Google Access and sampled VPC Flow Logs. The global
-  external load balancer is Google-managed and does not occupy a frontend
-  subnet. Cloud NAT allows private VMs outbound connectivity without assigning
-  external IP addresses. Egress firewall rules allow DNS and TCP 80/443, then
-  deny other tagged-instance egress.
-- The regional MIG is distributed across up to two available zones, starts
-  with at least two instances, and autos-scales by CPU. Instances have no
-  public IP, SSH is permitted only through Identity-Aware Proxy (IAP), OS Login enabled, project SSH keys blocked,
-  serial ports disabled, and Shielded VM Secure Boot, vTPM, and integrity
-  monitoring enabled.
-- A dedicated runtime service account has only log- and metric-writer roles.
-  Grant human OS Login and IAP tunnel permissions separately; this module does
-  not grant interactive access. The startup script installs a simple nginx health
-  endpoint and the Cloud Ops agent as a demonstration backend, not as a
-  production application release process. Replace it with a reviewed image
-  pipeline before production deployment.
-- The public frontend is a global external managed Application Load Balancer
-  with a Google-managed TLS certificate, HTTP-to-HTTPS redirect, and Cloud
-  Armor SQLi/XSS/LFI preconfigured WAF rules. Backend access is limited to
-  Google's load-balancer/health-check source ranges. Exercise WAF rules in a
-  representative environment and tune before production.
-- A project-level sink routes GCE instance and subnet flow logs into a regional
-  Logging bucket. The VM Ops agent also writes logs and metrics. Add alert
-  policies, notification channels, audit-log routing, and organization-level
-  controls to meet operational/compliance requirements.
-- A regional Cloud KMS key (90-day rotation) encrypts a versioned, private,
-  uniform-access artifact bucket and an empty Secret Manager secret. The
-  secret resource contains no secret value/version. Bucket object retention is
-  30 days by default and is not locked; retained objects and CMEK dependencies
-  can affect deletion order. Restrict KMS access and define key recovery and
-  retirement procedures.
-
-## Cost and lifecycle
-
-These roots are not low-cost sandboxes: each maintains at least two VMs
-(production defaults to three), plus balanced boot disks, a global external
-load balancer and reserved IPv4 address, Cloud Armor, Cloud NAT and processed
-egress, Cloud Logging ingestion/storage, KMS operations, Cloud Storage, and
-Secret Manager. Costs vary with region, VM uptime/size, traffic, autoscaling,
-log volume, and retention. Check current Google Cloud pricing and quotas before
-planning. The artifact bucket uses `force_destroy = false`; never remove the
-KMS key while encrypted objects or secrets still depend on it.
+- State is local. Configure an encrypted GCS remote backend before team use.
+- Cloud NAT, load balancing, VMs, logging, Storage, KMS, and egress can cost money.
+- No database or cache is created.
+- The Secret Manager secret is empty.
+- VMs have no public IP; SSH should use IAP and OS Login.
+- Public DNS must be ready for the Google-managed certificate.

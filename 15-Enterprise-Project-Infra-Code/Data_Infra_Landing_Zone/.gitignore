@@ -1,0 +1,10 @@
+# स्थानीय Terraform डेटा और असली मान सुरक्षित रखें।
+**/.terraform/**
+**/*.tfstate
+**/*.tfstate.*
+**/terraform.tfvars
+**/terraform.tfvars.json
+**/*.tfplan
+**/crash.log
+**/override.tf
+**/*_override.tf

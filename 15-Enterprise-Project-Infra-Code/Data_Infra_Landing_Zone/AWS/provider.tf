@@ -1,0 +1,7 @@
+# यह Terraform और AWS प्रदाता की संगत सीमा तय करता है।
+terraform {
+  required_version = ">= 1.9.0"
+  required_providers {
+    aws = { source = "hashicorp/aws", version = ">= 6.0, < 7.0" }
+  }
+}

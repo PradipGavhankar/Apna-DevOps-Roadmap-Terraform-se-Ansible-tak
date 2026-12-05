@@ -1,0 +1,8 @@
+# ये केवल उदाहरण हैं; खाता और समूह के नाम अलग रखने होंगे।
+subscription_id             = "00000000-0000-0000-0000-000000000000"
+project_name                = "data-platform"
+location                    = "eastus"
+storage_account_name        = "replaceuniqueqa01"
+key_vault_name              = "replace-unique-qa-vault"
+purview_name                = "replace-unique-qa-purview"
+managed_resource_group_name = "replace-unique-qa-managed-rg"
