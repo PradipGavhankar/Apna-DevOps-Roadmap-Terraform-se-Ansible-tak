@@ -1,0 +1,12 @@
+# विवरण: यह क्रमबद्ध उप-मॉड्यूल माइक्रोसर्विस आधारभूत ढांचा जोड़ता है।
+module "landing_zone" {
+  source             = "../.."
+  project_name       = var.project_name
+  environment        = "qa"
+  location           = var.location
+  vnet_cidr          = "10.61.0.0/16"
+  node_subnet_cidr   = "10.61.10.0/24"
+  node_vm_size       = "Standard_D4s_v5"
+  node_count         = 3
+  kubernetes_version = var.kubernetes_version
+}
