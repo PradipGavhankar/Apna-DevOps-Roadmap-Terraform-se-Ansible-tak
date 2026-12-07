@@ -85,6 +85,37 @@ Iska fayda:
 
 ---
 
+### Lock stuck ho to safe recovery
+
+Lock error aane par pehle CI/CD runs, terminal sessions aur team members se confirm
+karo ki koi active `plan`/`apply` nahi chal raha. Error message ka lock ID aur
+backend details verify karo; active operation ko unlock karna state ko corrupt kar
+sakta hai.
+
+```bash
+terraform force-unlock <LOCK_ID>
+```
+
+`-force` confirmation ko skip karta hai; use sirf verified stale lock ke liye
+interactive recovery mein use karo. Force-unlock ko scheduled automation mat banao.
+Backend permissions ya lease issue ho to pehle uska root cause resolve karo.
+
+### Drift detect aur notify
+
+Drift tab hota hai jab actual infrastructure Terraform configuration/state se
+alag ho jaye, jaise manual portal change. Scheduled CI job ko remote state ke saath
+`terraform plan -detailed-exitcode` chalana chahiye:
+
+- Exit `0`: changes/drift nahi; normal.
+- Exit `2`: plan mein changes hain; report/notification bhejo aur review karao.
+- Exit `1`: Terraform error; failure ko notify karo, ise drift na samjho.
+
+Plan ko automatically apply karke drift chupana nahi chahiye. Notification mein
+workspace/environment, run URL, resource addresses aur plan summary rakho; plan
+file aur state sensitive ho sakte hain, isliye unhe email ya public artifact mein
+attach mat karo. Is workflow ka CI example [Terraform operations guide](../10-Terraform-Enterprise-Operations/README.md)
+mein hai.
+
 ## 5️⃣ Useful State Commands
 
 ```bash
