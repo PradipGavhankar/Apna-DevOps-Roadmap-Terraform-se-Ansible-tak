@@ -1,5 +1,23 @@
 # 🚀 DevOps Terraform Roadmap – 5 Core Modules
 
+## Registry aur ecosystem selection
+
+Terraform providers aur modules Registry se select karne se pehle source,
+maintenance, license, version constraints, security posture aur upgrade history
+check karo.
+
+- **Official providers:** Azure (`azurerm`, `azuread`, `azapi`), AWS (`aws`, `awscc`) aur GCP (`google`, `google-beta`) jaise supported providers ko practical project mein preferred basis par use karein.
+- **Community modules:** Public source review, pinning aur test ke baad use karein. Abandoned, unlicensed ya poorly tested modules production ke liye avoid karein.
+- **Policy-as-code:** Required tags, encryption, public access aur naming policies ko Sentinel, OPA ya Conftest se CI/CD gate banaya ja sakta hai.
+- **Private module registry:** Organization-specific module contracts, semantic versions, tests aur deprecation policy ke saath publish karein.
+
+Official references:
+
+- <https://registry.terraform.io/>
+- <https://developer.hashicorp.com/terraform/cloud-docs/policy-enforcement>
+- <https://www.openpolicyagent.org/>
+- <https://www.conftest.dev/>
+
 ---
 
 # 📦 Module 1 – Provider aur Resource Group
